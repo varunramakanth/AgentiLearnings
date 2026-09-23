@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev OCR Demo</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #5d6673; --border: #dde1e6;
+    --accent: #3b5bdb; --accent-soft: #e7ecff; --good: #2b8a3e; --warn: #c26b00; --bad: #c92a2a;
+    --bar: #d6ddf7; --code: #f1f3f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111418; --panel: #1a1e24; --text: #e6e9ee; --muted: #9aa3ad; --border: #2c323a;
+      --accent: #7c95ff; --accent-soft: #232b45; --good: #69db7c; --warn: #ffa94d; --bad: #ff8787;
+      --bar: #2e3a66; --code: #14171b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  .mode { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; margin-left: 8px;
+          vertical-align: middle; border: 1px solid var(--border); color: var(--muted); }
+  .mode.jev { color: var(--good); border-color: var(--good); }
+  .mode.mock { color: var(--warn); border-color: var(--warn); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 40px;
+         display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .panel h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
+  #drop { border: 2px dashed var(--border); border-radius: 10px; padding: 28px 12px; text-align: center;
+          cursor: pointer; transition: border-color .15s, background .15s; }
+  #drop.over, #drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  #drop strong { display: block; }
+  #drop span { color: var(--muted); font-size: 13px; }
+  #preview { margin-top: 12px; }
+  #preview img, #preview embed { width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px;
+                                 border: 1px solid var(--border); background: var(--code); }
+  #preview embed { height: 360px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+  textarea { width: 100%; min-height: 150px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+             background: var(--code); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+  button { margin-top: 12px; width: 100%; padding: 10px; font-size: 15px; font-weight: 600; border: 0;
+           border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .steps { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .step { flex: 1; min-width: 140px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .step .n { font-size: 12px; color: var(--muted); }
+  .step .t { font-weight: 600; }
+  .step .s { font-size: 13px; color: var(--muted); }
+  .step.active { border-color: var(--accent); }
+  .step.done { border-color: var(--good); }
+  .step.done .s { color: var(--good); }
+  .hero { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .hero .label { font-size: 30px; font-weight: 700; }
+  .hero .conf { color: var(--muted); }
+  .bars { margin-top: 12px; }
+  .bar { display: grid; grid-template-columns: 130px 1fr 52px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .bar .track { height: 10px; background: var(--code); border-radius: 5px; overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--bar); }
+  .bar.top .fill { background: var(--accent); }
+  .bar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .card .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .big { font-size: 22px; font-weight: 700; }
+  .card .d { font-size: 13px; color: var(--muted); }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { white-space: pre-wrap; word-break: break-word; background: var(--code); border: 1px solid var(--border);
+        border-radius: 6px; padding: 10px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; max-height: 420px; overflow: auto; }
+  .error { color: var(--bad); font-weight: 600; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Jev OCR Demo <span id="mode" class="mode">…</span></h1>
+  <p>Upload a scanned document or photo. Tesseract extracts the text, then Jev classifies it.</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>1. Document</h2>
+    <div id="drop" tabindex="0">
+      <strong>Drop a file here or click to choose</strong>
+      <span>PDF, PNG, JPG, TIFF, BMP, WEBP · up to 20 MB</span>
+    </div>
+    <input id="file" type="file" accept=".pdf,image/*" hidden>
+    <div id="preview"></div>
+    <label for="cats">Categories (one per line: <code>label: description</code>)</label>
+    <textarea id="cats" spellcheck="false"></textarea>
+    <button id="go" disabled>OCR + classify</button>
+  </section>
+
+  <section class="panel">
+    <h2>2. Pipeline &amp; results</h2>
+    <div class="steps">
+      <div class="step" id="st-upload"><div class="n">Step 1</div><div class="t">Upload</div><div class="s">waiting</div></div>
+      <div class="step" id="st-ocr"><div class="n">Step 2</div><div class="t">OCR (Tesseract)</div><div class="s">waiting</div></div>
+      <div class="step" id="st-jev"><div class="n">Step 3</div><div class="t">Classify (Jev)</div><div class="s">waiting</div></div>
+    </div>
+    <div id="results"><div class="empty">Results will appear here.</div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let chosen = null;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (x) => `${(x * 100).toFixed(1)}%`;
+
+function setStep(id, state, text) {
+  const el = $(id);
+  el.classList.remove("active", "done");
+  if (state) el.classList.add(state);
+  el.querySelector(".s").textContent = text;
+}
+
+async function loadConfig() {
+  const res = await fetch("/api/config");
+  const cfg = await res.json();
+  const badge = $("mode");
+  badge.textContent = cfg.mode === "jev" ? "live: Jev" : "mock mode (no API key)";
+  badge.className = `mode ${cfg.mode}`;
+  $("cats").value = Object.entries(cfg.default_categories).map(([k, v]) => `${k}: ${v}`).join("\n");
+}
+
+function parseCategories() {
+  const out = {};
+  for (const line of $("cats").value.split("\n")) {
+    const t = line.trim();
+    if (!t) continue;
+    const i = t.indexOf(":");
+    const label = (i === -1 ? t : t.slice(0, i)).trim();
+    if (label) out[label] = i === -1 ? "" : t.slice(i + 1).trim();
+  }
+  return out;
+}
+
+function choose(file) {
+  if (!file) return;
+  chosen = file;
+  $("go").disabled = false;
+  const url = URL.createObjectURL(file);
+  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  $("preview").innerHTML = isPdf
+    ? `<embed src="${url}" type="application/pdf">`
+    : `<img src="${url}" alt="preview">`;
+  $("preview").insertAdjacentHTML("beforeend", `<div class="meta">${esc(file.name)} · ${(file.size / 1024).toFixed(0)} KB</div>`);
+  setStep("st-upload", "done", "ready");
+  setStep("st-ocr", null, "waiting");
+  setStep("st-jev", null, "waiting");
+}
+
+function bars(probs, top) {
+  return Object.entries(probs).sort((a, b) => b[1] - a[1]).map(([k, v]) => `
+    <div class="bar ${k === top ? "top" : ""}">
+      <div>${esc(k)}</div>
+      <div class="track"><div class="fill" style="width:${(v * 100).toFixed(1)}%"></div></div>
+      <div class="v">${pct(v)}</div>
+    </div>`).join("");
+}
+
+function render(data) {
+  const c = data.classification;
+  const dt = c.document_type;
+  const pii = c.contains_pii.probability;
+  const urg = c.urgency;
+  const level = Math.round(urg.score);
+  $("results").innerHTML = `
+    <div class="k" style="color:var(--muted);font-size:12px">DOCUMENT TYPE</div>
+    <div class="hero"><div class="label">${esc(dt.choice)}</div><div class="conf">${pct(dt.confidence)} confidence</div></div>
+    <div class="bars">${bars(dt.probabilities, dt.choice)}</div>
+    <div class="grid2">
+      <div class="card">
+        <div class="k">Contains personal info?</div>
+        <div class="big" style="color:${pii >= 0.5 ? "var(--warn)" : "var(--good)"}">${pii >= 0.5 ? "Likely yes" : "Likely no"}</div>
+        <div class="d">P(yes) = ${pct(pii)}</div>
+      </div>
+      <div class="card">
+        <div class="k">Urgency (0–2)</div>
+        <div class="big">${urg.score.toFixed(2)}</div>
+        <div class="d">${esc(urg.legend[String(level)] || "")}</div>
+      </div>
+    </div>
+    <div class="meta">Model: ${esc(c.model)} · OCR ${data.ocr.duration_ms} ms · Jev ${c.duration_ms} ms
+      ${c.usage.input_tokens != null ? ` · ${c.usage.input_tokens} in / ${c.usage.output_tokens} out tokens` : ""}
+      ${c.truncated ? " · text truncated before classifying" : ""}</div>
+    <details open><summary>OCR text (${data.ocr.page_count} page${data.ocr.page_count === 1 ? "" : "s"}, ${esc(data.ocr.engine)})</summary>
+      <pre>${esc(data.ocr.text)}</pre></details>
+    <details><summary>Raw JSON response</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+}
+
+async function run() {
+  if (!chosen) return;
+  $("go").disabled = true;
+  setStep("st-ocr", "active", "running…");
+  setStep("st-jev", null, "waiting");
+  $("results").innerHTML = `<div class="empty">Processing…</div>`;
+  const form = new FormData();
+  form.append("file", chosen);
+  form.append("categories", JSON.stringify(parseCategories()));
+  try {
+    const res = await fetch("/api/process", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || res.statusText);
+    setStep("st-ocr", "done", `${data.ocr.duration_ms} ms`);
+    setStep("st-jev", "done", `${data.classification.duration_ms} ms (${data.classification.mode})`);
+    render(data);
+  } catch (err) {
+    setStep("st-ocr", null, "—");
+    setStep("st-jev", null, "—");
+    $("results").innerHTML = `<div class="error">${esc(err.message)}</div>`;
+  } finally {
+    $("go").disabled = false;
+  }
+}
+
+const drop = $("drop");
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") $("file").click(); });
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); choose(e.dataTransfer.files[0]); });
+$("file").addEventListener("change", (e) => choose(e.target.files[0]));
+$("go").addEventListener("click", run);
+loadConfig();
+</script>
+</body>
+</html>
