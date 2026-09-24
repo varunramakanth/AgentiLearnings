@@ -69,3 +69,10 @@ def test_jev_request_and_response_mapping(monkeypatch):
     assert result["contains_pii"]["probability"] == 0.81
     assert result["urgency"]["score"] == 1.8
     assert result["usage"]["input_tokens"] == 321
+
+
+def test_missing_tesseract_returns_clear_error(client, monkeypatch):
+    monkeypatch.setenv("TESSERACT_CMD", "/nonexistent/tesseract")
+    res = client.post("/api/process", files={"file": ("invoice.png", (SAMPLES / "invoice.png").read_bytes(), "image/png")})
+    assert res.status_code == 500
+    assert "Tesseract" in res.json()["detail"]

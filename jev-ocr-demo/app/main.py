@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from typesafe_sdk import TypeSafeError
 
 from app.classifier import DEFAULT_CATEGORIES, classify_text, jev_enabled
-from app.ocr import UnsupportedDocumentError, ocr_document
+from app.ocr import TesseractMissingError, UnsupportedDocumentError, ocr_document
 
 STATIC_DIR = Path(__file__).parent / "static"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -54,6 +54,8 @@ async def process(file: UploadFile = File(...), categories: str | None = Form(No
         ocr = ocr_document(data, filename)
     except UnsupportedDocumentError as exc:
         raise HTTPException(415, str(exc)) from exc
+    except TesseractMissingError as exc:
+        raise HTTPException(500, str(exc)) from exc
     if not ocr.text.strip():
         raise HTTPException(422, "OCR found no text in this document.")
 
