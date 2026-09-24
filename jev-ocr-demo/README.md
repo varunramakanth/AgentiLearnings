@@ -67,6 +67,7 @@ curl -F file=@samples/invoice.png \
 | `TYPESAFE_API_KEY`       | none (mock mode)          | Enables real Jev calls   |
 | `TYPESAFE_DEFAULT_MODEL` | `jev-latest`              | Model to call            |
 | `TYPESAFE_BASE_URL`      | `https://api.typesafe.ai` | API root                 |
+| `TESSERACT_CMD`          | auto-detected             | Full path to `tesseract` if it is not on PATH |
 
 ## Tests
 
